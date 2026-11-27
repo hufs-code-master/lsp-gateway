@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+
+jvm_args=()
+server_args=()
+for arg in "$@"; do
+  case "$arg" in
+    --jvm-arg=*) jvm_args+=("${arg#--jvm-arg=}") ;;
+    *) server_args+=("$arg") ;;
+  esac
+done
+
+# Equinox 설정도 세션마다 분리해 공용 설치 경로에 상태를 남기지 않습니다.
+cp -R /opt/jdtls/config_linux "$PWD/.jdtls-config"
+launchers=(/opt/jdtls/plugins/org.eclipse.equinox.launcher_*.jar)
+exec java "${jvm_args[@]}" \
+  -Declipse.application=org.eclipse.jdt.ls.core.id1 \
+  -Dosgi.bundles.defaultStartLevel=4 \
+  -Declipse.product=org.eclipse.jdt.ls.core.product \
+  -Dlog.protocol=false -Dlog.level=OFF \
+  --add-modules=ALL-SYSTEM \
+  --add-opens java.base/java.util=ALL-UNNAMED \
+  --add-opens java.base/java.lang=ALL-UNNAMED \
+  -jar "${launchers[0]}" \
+  -configuration "$PWD/.jdtls-config" "${server_args[@]}"
